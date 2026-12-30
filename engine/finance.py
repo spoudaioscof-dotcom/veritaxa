@@ -462,3 +462,122 @@ def benford_first_digit_audit(amounts: list[float]) -> dict[str, object]:
             for d in range(1, 10)
         },
     }
+
+
+def calculate_fees_cascade_impact(embedded_fees: float, implied_monthly_rate_pct: float, total_installments: int) -> dict[str, float]:
+    """Calcula o efeito cascata real dos juros compostos sobre tarifas/seguros financiados no principal."""
+    if embedded_fees <= 0 or total_installments <= 0:
+        return {
+            "embedded_fees": 0.0,
+            "monthly_fee_installment": 0.0,
+            "total_cascade_cost": 0.0,
+            "interest_on_fees": 0.0,
+            "multiplier": 1.0,
+        }
+    r = max(0.0, implied_monthly_rate_pct) / 100.0
+    pmt_fee = pmt_price(embedded_fees, r, total_installments)
+    total_cost = pmt_fee * total_installments
+    interest_only = max(0.0, total_cost - embedded_fees)
+    return {
+        "embedded_fees": round(embedded_fees, 2),
+        "monthly_fee_installment": round(pmt_fee, 2),
+        "total_cascade_cost": round(total_cost, 2),
+        "interest_on_fees": round(interest_only, 2),
+        "multiplier": round(total_cost / embedded_fees, 2),
+    }
+
+
+def simulate_overindebtedness_plan(
+    net_monthly_income: float,
+    essential_expenses: float,
+    debts: list[dict[str, object]],
+    plan_months: int = 60,
+    grace_months: int = 0,
+    max_commitment_pct: float = 35.0,
+) -> dict[str, object]:
+    """Plano de Pagamento de Superendividamento (Lei nº 14.181/2021 — art. 104-A do CDC).
+
+    Preserva o Mínimo Existencial / despesas essenciais, respeita o prazo legal máximo de 60 meses
+    (5 anos) com carência opcional de até 6 meses (180 dias) e faz rateio proporcional entre credores.
+    """
+    if net_monthly_income <= 0:
+        raise ValueError("Renda líquida deve ser positiva.")
+    months = max(1, min(60, int(plan_months)))
+    grace = max(0, min(6, int(grace_months)))
+
+    clean_debts: list[dict[str, float | str]] = []
+    for d in debts:
+        bal = float(d.get("balance", 0.0) or 0.0)
+        cur_pmt = float(d.get("current_payment", 0.0) or 0.0)
+        if bal <= 0 and cur_pmt <= 0:
+            continue
+        clean_debts.append(
+            {
+                "creditor": str(d.get("creditor") or "Credor").strip(),
+                "modality": str(d.get("modality") or "Crédito").strip(),
+                "balance": round(max(0.0, bal), 2),
+                "current_payment": round(max(0.0, cur_pmt), 2),
+            }
+        )
+
+    total_debt = round(sum(float(x["balance"]) for x in clean_debts), 2)
+    total_current_pmt = round(sum(float(x["current_payment"]) for x in clean_debts), 2)
+    current_commitment_pct = round((total_current_pmt / net_monthly_income) * 100.0, 2)
+
+    surplus_after_essentials = max(0.0, net_monthly_income - max(0.0, essential_expenses))
+    cap_by_pct = net_monthly_income * (max(5.0, min(70.0, max_commitment_pct)) / 100.0)
+    available_monthly_capacity = round(min(surplus_after_essentials, cap_by_pct), 2)
+
+    # Quanto paga integralmente em `months` sem novos juros vs. teto da capacidade mensal
+    full_payoff_monthly_needed = (total_debt / months) if total_debt > 0 else 0.0
+    proposed_monthly_total = round(min(available_monthly_capacity, full_payoff_monthly_needed), 2)
+    total_plan_payment = round(proposed_monthly_total * months, 2)
+    implied_haircut_amount = round(max(0.0, total_debt - total_plan_payment), 2)
+    implied_haircut_pct = round((implied_haircut_amount / total_debt) * 100.0, 2) if total_debt > 0 else 0.0
+
+    preserved_income = round(net_monthly_income - proposed_monthly_total, 2)
+    monthly_relief = round(max(0.0, total_current_pmt - proposed_monthly_total), 2)
+
+    allocations: list[dict[str, object]] = []
+    for item in clean_debts:
+        bal = float(item["balance"])
+        cur_p = float(item["current_payment"])
+        share = (bal / total_debt) if total_debt > 0 else (1.0 / max(1, len(clean_debts)))
+        new_pmt = round(proposed_monthly_total * share, 2)
+        new_total = round(new_pmt * months, 2)
+        allocations.append(
+            {
+                "creditor": item["creditor"],
+                "modality": item["modality"],
+                "balance": bal,
+                "current_payment": cur_p,
+                "share_pct": round(share * 100.0, 2),
+                "proposed_monthly_payment": new_pmt,
+                "proposed_total_payment": new_total,
+                "monthly_reduction": round(cur_p - new_pmt, 2),
+            }
+        )
+
+    is_overindebted = (total_current_pmt > surplus_after_essentials) or (current_commitment_pct > max_commitment_pct)
+
+    return {
+        "net_monthly_income": round(net_monthly_income, 2),
+        "essential_expenses": round(essential_expenses, 2),
+        "surplus_after_essentials": round(surplus_after_essentials, 2),
+        "available_monthly_capacity": available_monthly_capacity,
+        "total_debt": total_debt,
+        "total_current_payment": total_current_pmt,
+        "current_commitment_pct": current_commitment_pct,
+        "monthly_deficit_current": round(max(0.0, (essential_expenses + total_current_pmt) - net_monthly_income), 2),
+        "plan_months": months,
+        "grace_months": grace,
+        "proposed_monthly_total": proposed_monthly_total,
+        "proposed_commitment_pct": round((proposed_monthly_total / net_monthly_income) * 100.0, 2),
+        "total_plan_payment": total_plan_payment,
+        "implied_haircut_amount": implied_haircut_amount,
+        "implied_haircut_pct": implied_haircut_pct,
+        "preserved_income": preserved_income,
+        "monthly_relief": monthly_relief,
+        "is_overindebted": is_overindebted,
+        "allocations": allocations,
+    }

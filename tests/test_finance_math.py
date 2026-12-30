@@ -12,8 +12,10 @@ from engine.finance import (
     build_gauss_schedule,
     build_price_schedule,
     build_sac_schedule,
+    calculate_fees_cascade_impact,
     pmt_price,
     run_contract_audit,
+    simulate_overindebtedness_plan,
     simulate_rmc_rcc_conversion,
     solve_implied_monthly_rate,
 )
@@ -113,3 +115,34 @@ def test_excel_export_contains_open_formulas(tmp_path: Path) -> None:
     ws_price = wb["Evolucao BACEN (Price)"]
     assert ws_price["J4"].value == "=B4-F4"
     assert str(ws_price["B52"].value).startswith("=SUM(")
+
+
+def test_fees_cascade_impact() -> None:
+    res = calculate_fees_cascade_impact(1800.0, 2.65, 84)
+    assert res["embedded_fees"] == 1800.0
+    assert res["total_cascade_cost"] > 4000.0
+    assert res["interest_on_fees"] == round(res["total_cascade_cost"] - 1800.0, 2)
+    assert res["multiplier"] > 2.2
+
+
+def test_overindebtedness_plan_lei_14181() -> None:
+    debts = [
+        {"creditor": "Banco A", "modality": "Consignado", "balance": 30000, "current_payment": 1200},
+        {"creditor": "Banco B", "modality": "Pessoal", "balance": 20000, "current_payment": 1100},
+        {"creditor": "Cartão C", "modality": "Rotativo", "balance": 10000, "current_payment": 800},
+    ]
+    plan = simulate_overindebtedness_plan(
+        net_monthly_income=4500.0,
+        essential_expenses=3150.0,
+        debts=debts,
+        plan_months=60,
+        grace_months=3,
+        max_commitment_pct=30.0,
+    )
+    assert plan["is_overindebted"] is True
+    assert plan["total_debt"] == 60000.0
+    assert plan["proposed_monthly_total"] == 1000.0  # min(1350 capacity, 60000/60=1000)
+    assert plan["preserved_income"] == 3500.0
+    assert abs(sum(a["share_pct"] for a in plan["allocations"]) - 100.0) < 0.05
+    assert plan["allocations"][0]["share_pct"] == 50.0
+    assert plan["allocations"][0]["proposed_monthly_payment"] == 500.0

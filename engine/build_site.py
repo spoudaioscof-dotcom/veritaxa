@@ -177,6 +177,30 @@ PAGES: list[PageSpec] = [
         ],
     ),
     PageSpec(
+        slug="superendividamento",
+        lang="pt",
+        title="Calculadora de Superendividamento (Lei 14.181/2021) — Plano de 5 Anos e Mínimo Existencial | VERITAXA",
+        meta_desc="Gere o Plano de Pagamento de Superendividamento em até 60 meses (art. 104-A do CDC) preservando o Mínimo Existencial com rateio proporcional entre bancos, minuta pronta e Excel aberto.",
+        badge="Lei nº 14.181/2021 (Art. 104-A CDC) • Plano em Bloco 60 Meses • Mínimo Existencial",
+        h1="Calculadora de Superendividamento — Plano de Pagamento em 5 Anos (Lei 14.181/2021)",
+        subtitle="Calcule o comprometimento atual da renda, preserve o Mínimo Existencial, faça o rateio proporcional entre múltiplos bancos em até 60 meses (com carência de até 180 dias) e exporte a minuta e a planilha para audiência em bloco.",
+        default_modality="consignado_inss",
+        default_mode="super",
+        sample_label="Revisão Complementar de Contrato — Superendividamento",
+        sample_principal=28000.00,
+        sample_fees=1500.00,
+        sample_installment=1120.00,
+        sample_n=60,
+        sample_paid=12,
+        sample_date="2024-06",
+        sample_declared="2.30",
+        faqs=[
+            ("Qual o prazo máximo e a carência do Plano de Superendividamento na Lei 14.181/2021?", "Nos termos do art. 104-A, § 1º, do Código de Defesa do Consumidor (incluído pela Lei nº 14.181/2021), o plano judicial de pagamento tem prazo máximo de 5 anos (60 meses), preservando o mínimo existencial e admitindo carência inicial de até 180 dias para o pagamento da primeira parcela."),
+            ("Como é feito o rateio entre múltiplos bancos no plano de repactuação?", "O VERITAXA distribui a capacidade mensal disponível (renda líquida menos despesas essenciais, respeitado o teto percentual de comprometimento) de forma proporcional (pari passu) ao saldo devedor de cada credor, gerando tabela aberta em Excel e minuta pronta para audiência de conciliação em bloco."),
+            ("Quais dívidas podem entrar no plano de superendividamento?", "Em geral, entram dívidas de consumo vencidas e vincendas (empréstimos pessoais, cartões, cheque especial, crediários e consignados sob avaliação judicial), excluídas dívidas com garantia real, financiamentos imobiliários, crédito rural e obrigações alimentares (art. 104-A, § 1º, CDC)."),
+        ],
+    ),
+    PageSpec(
         slug="en",
         lang="en",
         title="VERITAXA — Global Forensic Loan, APR & Interest-Rate Auditor",
@@ -212,9 +236,10 @@ def _render_page(spec: PageSpec) -> str:
         ("", "Início", "Hub"),
         ("consignado/", "Consignado", "Payroll"),
         ("rmc-rcc/", "RMC / RCC", "RMC/RCC"),
+        ("superendividamento/", "Superendividamento", "Debt Plan"),
         ("veiculos-cdc/", "Veículos CDC", "Auto CDC"),
         ("capital-de-giro/", "Capital de Giro PJ", "Corporate"),
-        ("imobiliario/", "Imobiliário SFH/SFI", "Mortgage"),
+        ("imobiliario/", "Imobiliário", "Mortgage"),
     ]
     nav_html = []
     for path, lbl_pt, lbl_en in nav_items:
@@ -309,13 +334,16 @@ def _render_page(spec: PageSpec) -> str:
 
     <div class="mode-tabs" role="tablist">
       <button class="mode-tab active" data-mode="contract" type="button">
-        {'1. Loan & APR Forensic Audit' if is_en else '1. Auditoria de Contrato & Taxa Média BACEN'}
+        {'1. Loan & APR Forensic Audit' if is_en else '1. Auditoria de Contrato & BACEN'}
       </button>
       <button class="mode-tab" data-mode="rmc" type="button">
-        {'2. Revolving-to-Installment (RMC/RCC)' if is_en else '2. Conversão RMC / RCC (Cartão Consignado)'}
+        {'2. RMC/RCC Conversion' if is_en else '2. Conversão RMC / RCC'}
+      </button>
+      <button class="mode-tab" data-mode="super" type="button">
+        {'3. 60-Mo Debt Plan (Law 14.181)' if is_en else '3. Superendividamento (Lei 14.181)'}
       </button>
       <button class="mode-tab" data-mode="benford" type="button">
-        {'3. Benford Law Statement Forensics' if is_en else '3. Auditoria Forense (Lei de Benford)'}
+        {'4. Benford Law Forensics' if is_en else '4. Auditoria Forense (Benford)'}
       </button>
     </div>
 
@@ -324,6 +352,19 @@ def _render_page(spec: PageSpec) -> str:
       <div class="grid-main">
         <div class="card input-panel">
           <h2 class="card-title">{'Contract Parameters' if is_en else 'Dados do Contrato Bancário'}</h2>
+
+          <div class="ccb-box no-print">
+            <div class="ccb-box-head">
+              <strong style="font-size:12.5px;color:#0b1d2e;">{'Smart Loan PDF Reader' if is_en else 'Leitor Automático de PDF da CCB / Contrato'}</strong>
+              <span class="ccb-badge">{'100% Local • Privacy' if is_en else '100% Local • LGPD'}</span>
+            </div>
+            <div class="hint" style="margin:0 0 8px;">{'Drop a loan PDF to auto-fill values & hidden fees. Your file never leaves your browser.' if is_en else 'Selecione o PDF da CCB para extrair valores, taxa e seguros automaticamente. O arquivo não sai do seu computador.'}</div>
+            <div class="btn-row" style="align-items:center;">
+              <input id="ccbPdfInput" type="file" accept=".pdf,application/pdf" style="padding:5px;font-size:12px;flex:1;">
+              <button id="btnCcbSample" class="btn btn-sm btn-outline" type="button">{'Demo PDF' if is_en else 'Testar CCB'}</button>
+            </div>
+            <div id="ccbStatus" class="ccb-status"></div>
+          </div>
 
           <div class="form-group">
             <label for="contractLabel">{'Contract Reference' if is_en else 'Identificação do Contrato (opcional)'}</label>
@@ -356,11 +397,43 @@ def _render_page(spec: PageSpec) -> str:
               <input id="principal" type="number" step="100" min="1" value="{spec.sample_principal:.2f}">
             </div>
             <div class="form-group">
-              <label for="embeddedFees">{f'Hidden Fees/Insurance ({currency_unit})' if is_en else 'Tarifas/Seguros Embutidos (R$)'}</label>
+              <label for="embeddedFees">{f'Hidden Fees/Insurance ({currency_unit})' if is_en else 'Total Tarifas/Seguros (R$)'}</label>
               <input id="embeddedFees" type="number" step="50" min="0" value="{spec.sample_fees:.2f}">
-              <div class="hint">{'Optional: insurance, origination fees' if is_en else 'Ex.: seguro prestamista, TAC, registro'}</div>
             </div>
           </div>
+
+          <details id="stjAccordion" class="stj-accordion">
+            <summary>
+              <span>{'Itemize Undue Fees / Insurance (Cascade Audit)' if is_en else 'Detalhar Tarifas Indevidas (Temas STJ 972, 958 e 618)'}</span>
+              <span>&#9662;</span>
+            </summary>
+            <div style="margin-top:10px;">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="feeSeguro">{'Credit Insurance' if is_en else 'Seguro Prestamista (T. 972)'}</label>
+                  <input id="feeSeguro" type="number" step="50" min="0" value="{spec.sample_fees:.2f}">
+                </div>
+                <div class="form-group">
+                  <label for="feeAvaliacao">{'Appraisal Fee' if is_en else 'Tarifa Avaliação (T. 958)'}</label>
+                  <input id="feeAvaliacao" type="number" step="50" min="0" value="0.00">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="feeRegistro">{'Registration Fee' if is_en else 'Registro Contrato (T. 958)'}</label>
+                  <input id="feeRegistro" type="number" step="50" min="0" value="0.00">
+                </div>
+                <div class="form-group">
+                  <label for="feeTerceiros">{'3rd-Party Services' if is_en else 'Serv. Terceiros (T. 958)'}</label>
+                  <input id="feeTerceiros" type="number" step="50" min="0" value="0.00">
+                </div>
+              </div>
+              <div class="form-group" style="margin-bottom:0;">
+                <label for="feeTac">{'Origination / Other Fees' if is_en else 'TAC / TEC / Cadastro / Outras (T. 618)'}</label>
+                <input id="feeTac" type="number" step="50" min="0" value="0.00">
+              </div>
+            </div>
+          </details>
 
           <div class="form-row">
             <div class="form-group">
@@ -398,6 +471,8 @@ def _render_page(spec: PageSpec) -> str:
               </div>
               <div id="verdictRatio" class="verdict-ratio">1,00x</div>
             </div>
+
+            <div id="cascadeAlert" class="cascade-banner hidden"></div>
 
             <div class="kpi-grid">
               <div class="kpi bad">
@@ -466,6 +541,18 @@ def _render_page(spec: PageSpec) -> str:
                 </button>
               </div>
             </div>
+          </div>
+
+          <div class="card no-print">
+            <div class="card-title">
+              <span>{'Ready-to-Use Legal Technical Memo & Expert Questions' if is_en else 'Bloco Técnico Pronto para Petição Inicial + 8 Quesitos Periciais'}</span>
+              <div class="btn-row">
+                <button id="btnCopyPetition" class="btn btn-sm btn-gold" type="button">{'Copy Text' if is_en else 'Copiar Minuta e Quesitos'}</button>
+                <button id="btnDownloadPetition" class="btn btn-sm btn-outline" type="button">{'Download .txt' if is_en else 'Baixar .txt'}</button>
+              </div>
+            </div>
+            <p class="hint" style="margin:0 0 8px;">{'Auto-filled with this contract’s exact IRR, official BCB series, fee cascade, and tailored technical questions.' if is_en else 'Preenchido automaticamente com a TIR exata, a série oficial do BACEN, o efeito cascata de tarifas e quesitos adaptados às irregularidades deste contrato.'}</p>
+            <textarea id="petitionOutput" class="petition-textarea" readonly></textarea>
           </div>
 
           <div class="card">
@@ -561,7 +648,107 @@ def _render_page(spec: PageSpec) -> str:
       </div>
     </section>
 
-    <!-- ==================== PAINEL 3: LEI DE BENFORD ==================== -->
+    <!-- ==================== PAINEL 3: SUPERENDIVIDAMENTO (LEI 14.181/2021) ==================== -->
+    <section id="panelSuper" class="hidden">
+      <div class="grid-main">
+        <div class="card input-panel">
+          <h2 class="card-title">{'Household Budget & Plan Rules (Law 14.181/2021)' if is_en else 'Orçamento Familiar & Regras do Plano (Art. 104-A CDC)'}</h2>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="superIncome">{'Net Monthly Income' if is_en else 'Renda Líquida Mensal (R$)'}</label>
+              <input id="superIncome" type="number" step="100" value="4800.00">
+            </div>
+            <div class="form-group">
+              <label for="superEssentials">{'Essential Living Costs' if is_en else 'Despesas Essenciais / Mínimo Existencial (R$)'}</label>
+              <input id="superEssentials" type="number" step="100" value="3200.00">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="superMonths">{'Plan Term (max 60 mo)' if is_en else 'Prazo do Plano (máx. 60m)'}</label>
+              <input id="superMonths" type="number" min="1" max="60" value="60">
+            </div>
+            <div class="form-group">
+              <label for="superGrace">{'Initial Grace (0-6 mo)' if is_en else 'Carência Inicial (0 a 6m)'}</label>
+              <input id="superGrace" type="number" min="0" max="6" value="3">
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="superMaxPct">{'Max Income Commitment (%)' if is_en else 'Teto Máximo de Comprometimento da Renda (%)'}</label>
+            <input id="superMaxPct" type="number" min="10" max="60" value="30">
+          </div>
+
+          <div class="card-title" style="margin-top:16px;margin-bottom:8px;">
+            <span style="font-size:14px;">{'Creditors / Debts Included' if is_en else 'Credores e Dívidas no Plano'}</span>
+            <button id="btnAddDebt" class="btn btn-sm btn-outline" type="button">+ {'Add Creditor' if is_en else 'Adicionar Banco'}</button>
+          </div>
+          <div id="superDebtsList"></div>
+        </div>
+
+        <div>
+          <div class="card">
+            <div id="superBanner" class="verdict-banner INDICIO_FORTE">
+              <div>
+                <div id="superBannerTitle" class="verdict-title">...</div>
+                <div id="superBannerSub" class="verdict-sub">...</div>
+              </div>
+              <div id="superBannerRatio" class="verdict-ratio">0%</div>
+            </div>
+
+            <div class="kpi-grid">
+              <div class="kpi bad">
+                <div class="kpi-label">{'Total Consolidated Debt' if is_en else 'Passivo Consolidado'}</div>
+                <div id="superTotalDebt" class="kpi-val">—</div>
+                <div id="superHaircutSub" class="kpi-sub">—</div>
+              </div>
+              <div class="kpi good accent">
+                <div class="kpi-label">{'New Consolidated Payment' if is_en else 'Nova Parcela Total do Plano'}</div>
+                <div id="superProposedPmt" class="kpi-val">—</div>
+                <div id="superProposedSub" class="kpi-sub">—</div>
+              </div>
+              <div class="kpi good">
+                <div class="kpi-label">{'Immediate Monthly Relief' if is_en else 'Alívio Mensal Imediato'}</div>
+                <div id="superRelief" class="kpi-val">—</div>
+              </div>
+              <div class="kpi">
+                <div class="kpi-label">{'Protected Living Income' if is_en else 'Renda Preservada (Sobrevivência)'}</div>
+                <div id="superPreserved" class="kpi-val">—</div>
+              </div>
+            </div>
+
+            <h3 class="card-title">{'Proportional Creditor Allocation (Pari Passu — 60 Months)' if is_en else 'Rateio Proporcional por Credor (Pari Passu — Plano de 5 Anos)'}</h3>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>{'Creditor' if is_en else 'Credor / Modalidade'}</th>
+                    <th>{'Balance' if is_en else 'Saldo Dívida'}</th>
+                    <th>{'Current Pmt' if is_en else 'Parcela Atual'}</th>
+                    <th>{'Share %' if is_en else 'Rateio %'}</th>
+                    <th>{'New Plan Pmt' if is_en else 'Nova Parcela'}</th>
+                    <th>{'Total in Plan' if is_en else 'Total no Plano'}</th>
+                    <th>{'Monthly Relief' if is_en else 'Alívio/Mês'}</th>
+                  </tr>
+                </thead>
+                <tbody id="superAllocBody"></tbody>
+              </table>
+            </div>
+
+            <div class="btn-row no-print" style="margin-top:16px;">
+              <button id="btnDownloadSuperExcel" class="btn btn-gold" type="button">{'Download Debt Plan Excel (.xls)' if is_en else 'Baixar Planilha Excel do Plano (Fórmulas Abertas)'}</button>
+              <button id="btnCopySuperMinute" class="btn btn-outline" type="button">{'Copy Block-Conciliation Proposal' if is_en else 'Copiar Minuta do Plano (Art. 104-A CDC)'}</button>
+            </div>
+          </div>
+
+          <div class="card no-print">
+            <h3 class="card-title">{'Ready-to-File Block Repayment Proposal' if is_en else 'Minuta da Proposta de Plano de Pagamento em Bloco (Art. 104-A CDC)'}</h3>
+            <textarea id="superMinute" class="petition-textarea" readonly></textarea>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== PAINEL 4: LEI DE BENFORD ==================== -->
     <section id="panelBenford" class="hidden">
       <div class="grid-main">
         <div class="card input-panel">
@@ -627,6 +814,7 @@ def _render_page(spec: PageSpec) -> str:
   <script>window.VERITAXA_PAGE = {page_cfg_json};</script>
   <script src="{asset_base}math_engine.js"></script>
   <script src="{asset_base}bacen_client.js"></script>
+  <script src="{asset_base}ccb_parser.js"></script>
   <script src="{asset_base}app.js"></script>
 </body>
 </html>

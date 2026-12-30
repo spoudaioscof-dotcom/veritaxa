@@ -24,6 +24,7 @@ def test_seo_pages_and_structured_data() -> None:
         WEB / "index.html",
         WEB / "consignado" / "index.html",
         WEB / "rmc-rcc" / "index.html",
+        WEB / "superendividamento" / "index.html",
         WEB / "veiculos-cdc" / "index.html",
         WEB / "capital-de-giro" / "index.html",
         WEB / "imobiliario" / "index.html",
@@ -37,8 +38,10 @@ def test_seo_pages_and_structured_data() -> None:
         assert 'rel="canonical"' in html
         assert "math_engine.js" in html
         assert "bacen_client.js" in html
+        assert "ccb_parser.js" in html
+        assert "petitionOutput" in html
 
     sitemap = (WEB / "sitemap.xml").read_text(encoding="utf-8")
-    assert sitemap.count("<url>") == 7
+    assert sitemap.count("<url>") == 8
     robots = (WEB / "robots.txt").read_text(encoding="utf-8")
     assert "Sitemap:" in robots
